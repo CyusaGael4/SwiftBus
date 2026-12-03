@@ -10,6 +10,7 @@ import PageHeader from '../components/ui/PageHeader.jsx';
 import SearchInput from '../components/ui/SearchInput.jsx';
 import StatGroup from '../components/ui/StatGroup.jsx';
 import StatusBadge from '../components/ui/StatusBadge.jsx';
+import { DeleteAction, EditAction } from '../components/ui/TableActions.jsx';
 import { TableMessage } from '../components/ui/TableMessage.jsx';
 import Tabs from '../components/ui/Tabs.jsx';
 import useDebouncedValue from '../hooks/useDebouncedValue.js';
@@ -125,6 +126,7 @@ export default function BusesPage() {
       <StatGroup
         variant="page"
         eyebrow="Fleet management"
+        loading={loading}
         items={[
           { label: 'Total buses', value: stats.total, padded: true },
           { label: 'On route', value: stats.onRoute, padded: true },
@@ -144,13 +146,21 @@ export default function BusesPage() {
           value={tab}
           onChange={setTab}
           items={[
-            { value: 'all', label: 'All buses', count: counts.all },
-            { value: 'on_route', label: 'On route', count: counts.on_route },
-            { value: 'available', label: 'Available', count: counts.available },
+            { value: 'all', label: 'All buses', count: loading ? undefined : counts.all },
+            {
+              value: 'on_route',
+              label: 'On route',
+              count: loading ? undefined : counts.on_route,
+            },
+            {
+              value: 'available',
+              label: 'Available',
+              count: loading ? undefined : counts.available,
+            },
             {
               value: 'maintenance',
               label: 'Maintenance',
-              count: counts.maintenance,
+              count: loading ? undefined : counts.maintenance,
             },
           ]}
           right={
@@ -206,21 +216,15 @@ export default function BusesPage() {
                       {formatDate(bus.nextServiceDate)}
                     </td>
                     <td className="td text-right">
-                      <div className="flex items-center justify-end gap-3 whitespace-nowrap sm:gap-4">
-                        <button
-                          type="button"
-                          className="link-action"
+                      <div className="flex items-center justify-end gap-1 whitespace-nowrap">
+                        <EditAction
                           onClick={() => openEdit(bus)}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          className="link-danger"
+                          label={`Edit ${bus.busCode}`}
+                        />
+                        <DeleteAction
                           onClick={() => requestDelete(bus)}
-                        >
-                          Delete
-                        </button>
+                          label={`Delete ${bus.busCode}`}
+                        />
                       </div>
                     </td>
                   </tr>

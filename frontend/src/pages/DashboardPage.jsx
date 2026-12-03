@@ -5,6 +5,7 @@ import BookingAnalyticsChart from '../components/dashboard/BookingAnalyticsChart
 import UpcomingDepartures from '../components/dashboard/UpcomingDepartures.jsx';
 import InlineAlert from '../components/ui/InlineAlert.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
+import Spinner from '../components/ui/Spinner.jsx';
 import StatGroup from '../components/ui/StatGroup.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { formatNumber, formatSales, roleLabel } from '../lib/format.js';
@@ -61,6 +62,7 @@ export default function DashboardPage() {
       ) : null}
 
       <StatGroup
+        loading={loading}
         items={[
           { label: 'Total buses', value: stats.totalBuses || 0, icon: busIcon },
           {
@@ -83,7 +85,8 @@ export default function DashboardPage() {
 
       <div className="mt-6 grid gap-5 xl:grid-cols-[minmax(0,1.63fr)_minmax(300px,1fr)]">
         <section
-          className={`card min-h-[396px] p-6 ${loading ? 'opacity-80' : ''}`}
+          className="card flex min-h-[396px] flex-col p-6"
+          aria-busy={loading}
         >
           <div className="flex items-start justify-between gap-4">
             <div>
@@ -95,10 +98,19 @@ export default function DashboardPage() {
             <span className="pt-0.5 text-[12.5px] text-muted">This week</span>
           </div>
 
-          <BookingAnalyticsChart data={analytics} />
+          {loading ? (
+            <div className="flex flex-1 items-center justify-center">
+              <Spinner />
+            </div>
+          ) : (
+            <BookingAnalyticsChart data={analytics} />
+          )}
         </section>
 
-        <UpcomingDepartures departures={data?.upcomingDepartures || []} />
+        <UpcomingDepartures
+          departures={data?.upcomingDepartures || []}
+          loading={loading}
+        />
       </div>
     </div>
   );

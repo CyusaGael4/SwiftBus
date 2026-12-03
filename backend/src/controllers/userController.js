@@ -2,6 +2,7 @@ const { Schedule } = require('../models/Schedule');
 const { User } = require('../models/User');
 const { asyncHandler } = require('../utils/asyncHandler');
 const { httpError } = require('../utils/httpError');
+const { serializeDoc } = require('../utils/serialize');
 const { escapeRegex, isValidEmail } = require('../utils/validators');
 
 const TEAM_ROLES = ['admin', 'booking_agent', 'driver'];
@@ -68,7 +69,7 @@ const listDrivers = asyncHandler(async (_req, res) => {
     .sort({ fullName: 1 })
     .lean();
 
-  res.json({ drivers });
+  res.json({ drivers: serializeDoc(drivers) });
 });
 
 const inviteUser = asyncHandler(async (req, res) => {

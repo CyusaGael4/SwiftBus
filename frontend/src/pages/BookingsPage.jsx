@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { bookingsApi } from '../api/bookings.js';
+import { peekCache } from '../api/http.js';
 import InlineAlert from '../components/ui/InlineAlert.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
@@ -33,18 +34,34 @@ export default function BookingsPage() {
   const [page, setPage] = useState(1);
   const query = useDebouncedValue(search, 300);
 
-  const [data, setData] = useState({
-    bookings: [],
-    stats: { total: 0, online: 0, agent: 0, upcoming: 0, cancelled: 0 },
-    pages: 1,
-    total: 0,
-  });
-  const [loading, setLoading] = useState(true);
+  const initialParams = {
+    status: 'all',
+    source: 'all',
+    q: '',
+    page: 1,
+    limit: PAGE_SIZE,
+  };
+  const [data, setData] = useState(
+    () =>
+      peekCache('/bookings', { params: initialParams }) || {
+        bookings: [],
+        stats: { total: 0, online: 0, agent: 0, upcoming: 0, cancelled: 0 },
+        pages: 1,
+        total: 0,
+      }
+  );
+  const [loading, setLoading] = useState(
+    () => !peekCache('/bookings', { params: initialParams })
+  );
   const [error, setError] = useState('');
   const [detail, setDetail] = useState(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
+    setLoading(
+      !peekCache('/bookings', {
+        params: { status: tab, source, q: query, page, limit: PAGE_SIZE },
+      })
+    );
     setError('');
 
     try {
@@ -84,6 +101,7 @@ export default function BookingsPage() {
       <StatGroup
         variant="page"
         eyebrow="Reservation activity"
+        loading={loading}
         items={[
           { label: 'Total reservations', value: stats.total, padded: true },
           { label: 'Online bookings', value: stats.online, padded: true },
@@ -104,8 +122,9 @@ export default function BookingsPage() {
           onChange={changeTab}
           items={TABS.map((item) => ({
             ...item,
-            count:
-              item.value === 'all'
+            count: loading
+              ? undefined
+              : item.value === 'all'
                 ? stats.total
                 : item.value === 'upcoming'
                   ? stats.upcoming
@@ -153,21 +172,30 @@ export default function BookingsPage() {
                 <th className="th">Source</th>
                 <th className="th">Status</th>
                 <th className="th hidden sm:table-cell">Amount</th>
-                <th className="th sr-only">Actions</th>
               </tr>
             </thead>
             <tbody>
               {loading || error ? (
-                <TableMessage colSpan={9} loading={loading} error={error} />
+                <TableMessage colSpan={8} loading={loading} error={error} />
               ) : bookings.length === 0 ? (
-                <TableMessage colSpan={9}>
+                <TableMessage colSpan={8}>
                   No reservations match this view.
                 </TableMessage>
               ) : (
                 bookings.map((booking) => (
                   <tr
                     key={booking.id}
-                    className="border-b border-border transition-colors last:border-b-0 hover:bg-[#F9F7EF]"
+                    onClick={() => setDetail(booking)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        setDetail(booking);
+                      }
+                    }}
+                    tabIndex={0}
+                    role="button"
+                    aria-label={`Open reservation ${booking.reference}`}
+                    className="cursor-pointer border-b border-border transition-colors last:border-b-0 hover:bg-[#F9F7EF] focus:bg-[#F9F7EF] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-navy/20"
                   >
                     <td className="td py-2 font-mono text-[11.5px]">
                       {booking.reference}
@@ -206,15 +234,6 @@ export default function BookingsPage() {
                     </td>
                     <td className="td hidden py-2 sm:table-cell">
                       {formatRwf(booking.totalAmountRwf)}
-                    </td>
-                    <td className="td py-2 text-right">
-                      <button
-                        type="button"
-                        className="link-action"
-                        onClick={() => setDetail(booking)}
-                      >
-                        View
-                      </button>
                     </td>
                   </tr>
                 ))

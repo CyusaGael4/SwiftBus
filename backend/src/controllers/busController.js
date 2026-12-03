@@ -2,6 +2,7 @@ const { Bus } = require('../models/Bus');
 const { Schedule } = require('../models/Schedule');
 const { asyncHandler } = require('../utils/asyncHandler');
 const { httpError } = require('../utils/httpError');
+const { serializeDoc } = require('../utils/serialize');
 const { escapeRegex } = require('../utils/validators');
 
 const STATUS_FILTERS = {
@@ -32,7 +33,7 @@ const listBuses = asyncHandler(async (req, res) => {
   ]);
 
   res.json({
-    buses,
+    buses: serializeDoc(buses),
     stats: { total, onRoute, available, maintenance },
     counts: { all: total, on_route: onRoute, available, maintenance },
   });

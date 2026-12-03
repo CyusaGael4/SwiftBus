@@ -2,6 +2,7 @@ const { Bus } = require('../models/Bus');
 const { Schedule } = require('../models/Schedule');
 const { Ticket } = require('../models/Ticket');
 const { asyncHandler } = require('../utils/asyncHandler');
+const { serializeDoc } = require('../utils/serialize');
 const { addDays, startOfDay, startOfWeek, toDateKey } = require('../utils/dates');
 
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -65,7 +66,7 @@ const getDashboard = asyncHandler(async (_req, res) => {
   res.json({
     stats,
     analytics,
-    upcomingDepartures,
+    upcomingDepartures: serializeDoc(upcomingDepartures),
   });
 });
 

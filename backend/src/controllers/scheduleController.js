@@ -6,6 +6,7 @@ const { SeatReservation } = require('../models/SeatReservation');
 const { asyncHandler } = require('../utils/asyncHandler');
 const { endOfDay, parseDateOnly, toDateKey } = require('../utils/dates');
 const { httpError } = require('../utils/httpError');
+const { serializeDoc } = require('../utils/serialize');
 
 const POPULATE = [
   { path: 'route', select: 'origin destination routeCode fareRwf estimatedDurationMins' },
@@ -57,7 +58,7 @@ const listSchedules = asyncHandler(async (req, res) => {
 
   res.json({
     date: toDateKey(dayStart),
-    schedules,
+    schedules: serializeDoc(schedules),
     stats: {
       departuresToday,
       routesScheduled: routeIds.length,

@@ -1,7 +1,21 @@
-export default function StatGroup({ items, eyebrow, variant = 'default' }) {
+import Spinner from './Spinner.jsx';
+
+function StatValue({ loading, className, children }) {
+  if (loading) {
+    return (
+      <span className={`flex items-center ${className}`} aria-busy="true">
+        <Spinner size="md" />
+      </span>
+    );
+  }
+
+  return <p className={className}>{children}</p>;
+}
+
+export default function StatGroup({ items, eyebrow, variant = 'default', loading = false }) {
   if (variant === 'page') {
     return (
-      <section>
+      <section aria-busy={loading}>
         {eyebrow ? (
           <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
             {eyebrow}
@@ -27,15 +41,16 @@ export default function StatGroup({ items, eyebrow, variant = 'default' }) {
                     : '',
                 ].join(' ')}
               >
-                <p
-                  className={`text-[26px] font-semibold leading-none tracking-[-0.02em] sm:text-[34px] ${
+                <StatValue
+                  loading={loading}
+                  className={`min-h-[26px] text-[26px] font-semibold leading-none tracking-[-0.02em] sm:min-h-[34px] sm:text-[34px] ${
                     item.accent ? 'text-accent' : 'text-navy'
                   }`}
                 >
                   {item.padded
                     ? String(item.value ?? 0).padStart(2, '0')
                     : (item.value ?? 0)}
-                </p>
+                </StatValue>
                 <p className="mt-[10px] text-[13px] leading-none text-muted sm:text-[14px]">
                   {item.label}
                 </p>
@@ -48,7 +63,10 @@ export default function StatGroup({ items, eyebrow, variant = 'default' }) {
   }
 
   return (
-    <section className="grid grid-cols-2 border-b border-border lg:grid-cols-4">
+    <section
+      className="grid grid-cols-2 border-b border-border lg:grid-cols-4"
+      aria-busy={loading}
+    >
       {items.map((item, index) => {
         const mobileLeftBorder = index % 2 === 1;
         const mobileTopBorder = index > 1;
@@ -75,13 +93,14 @@ export default function StatGroup({ items, eyebrow, variant = 'default' }) {
                 <p className="text-[14px] leading-none text-muted">
                   {item.label}
                 </p>
-                <p
-                  className={`mt-[18px] text-[30px] font-semibold leading-none tracking-[-0.02em] sm:mt-[23px] sm:text-[38px] ${
+                <StatValue
+                  loading={loading}
+                  className={`mt-[14px] min-h-[30px] text-[30px] font-semibold leading-none tracking-[-0.02em] sm:mt-[19px] sm:min-h-[38px] sm:text-[38px] ${
                     item.accent ? 'text-accent' : 'text-navy'
                   }`}
                 >
                   {item.value ?? 0}
-                </p>
+                </StatValue>
               </div>
               {item.icon ? (
                 <img

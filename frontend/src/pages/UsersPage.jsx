@@ -8,6 +8,7 @@ import PageHeader from '../components/ui/PageHeader.jsx';
 import SearchInput from '../components/ui/SearchInput.jsx';
 import StatGroup from '../components/ui/StatGroup.jsx';
 import StatusBadge from '../components/ui/StatusBadge.jsx';
+import { DeleteAction, EditAction } from '../components/ui/TableActions.jsx';
 import { TableMessage } from '../components/ui/TableMessage.jsx';
 import Tabs from '../components/ui/Tabs.jsx';
 import UserFormModal from '../components/users/UserFormModal.jsx';
@@ -163,6 +164,7 @@ export default function UsersPage() {
       <StatGroup
         variant="page"
         eyebrow="Team & access"
+        loading={loading}
         items={[
           { label: 'Team members', value: stats.total, padded: true },
           { label: 'Administrators', value: stats.administrators, padded: true },
@@ -188,11 +190,27 @@ export default function UsersPage() {
           value={tab}
           onChange={setTab}
           items={[
-            { value: 'all', label: 'All users', count: counts.all },
-            { value: 'pending', label: 'Applications', count: counts.pending },
-            { value: 'active', label: 'Active', count: counts.active },
-            { value: 'invited', label: 'Added', count: counts.invited },
-            { value: 'deactive', label: 'Deactivated', count: counts.deactivated },
+            { value: 'all', label: 'All users', count: loading ? undefined : counts.all },
+            {
+              value: 'pending',
+              label: 'Applications',
+              count: loading ? undefined : counts.pending,
+            },
+            {
+              value: 'active',
+              label: 'Active',
+              count: loading ? undefined : counts.active,
+            },
+            {
+              value: 'invited',
+              label: 'Added',
+              count: loading ? undefined : counts.invited,
+            },
+            {
+              value: 'deactive',
+              label: 'Deactivated',
+              count: loading ? undefined : counts.deactivated,
+            },
           ]}
           right={
             <SearchInput
@@ -278,20 +296,14 @@ export default function UsersPage() {
                             {resendingId === user.id ? 'Sending…' : 'Resend'}
                           </button>
                         ) : null}
-                        <button
-                          type="button"
-                          className="link-action"
+                        <EditAction
                           onClick={() => openEdit(user)}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          className="link-danger"
+                          label={`Edit ${user.fullName}`}
+                        />
+                        <DeleteAction
                           onClick={() => requestDelete(user)}
-                        >
-                          Delete
-                        </button>
+                          label={`Delete ${user.fullName}`}
+                        />
                       </div>
                     </td>
                   </tr>

@@ -4,10 +4,25 @@ import { passengerApi } from '../../api/passenger.js';
 import Button from '../../components/ui/Button.jsx';
 import { TextField } from '../../components/ui/Fields.jsx';
 import InlineAlert from '../../components/ui/InlineAlert.jsx';
+import Modal from '../../components/ui/Modal.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { formatDate, initials } from '../../lib/format.js';
 
 const MIN_PASSWORD_LENGTH = 8;
+
+function KeyIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="8.5" cy="8.5" r="4" stroke="currentColor" strokeWidth="1.7" />
+      <path
+        d="m11.4 11.4 8 8M16.4 16.4l-2 2M18.9 13.9l-2 2"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
 
 function SectionCard({ title, description, children, footer }) {
   return (
@@ -47,6 +62,7 @@ export default function ProfilePage() {
     error: '',
     notice: '',
   });
+  const [passwordOpen, setPasswordOpen] = useState(false);
 
   const profileDirty =
     form.fullName !== saved.fullName ||
@@ -93,9 +109,21 @@ export default function ProfilePage() {
       });
       setPasswords({ currentPassword: '', newPassword: '', confirmPassword: '' });
       setPasswordState({ saving: false, error: '', notice: result.message });
+      setPasswordOpen(false);
     } catch (requestError) {
       setPasswordState({ saving: false, error: requestError.message, notice: '' });
     }
+  };
+
+  const openPassword = () => {
+    setPasswords({ currentPassword: '', newPassword: '', confirmPassword: '' });
+    setPasswordState({ saving: false, error: '', notice: '' });
+    setPasswordOpen(true);
+  };
+
+  const closePassword = () => {
+    if (passwordState.saving) return;
+    setPasswordOpen(false);
   };
 
   return (
@@ -254,103 +282,128 @@ export default function ProfilePage() {
             </form>
           </SectionCard>
 
-          <SectionCard
-            title="Password"
-            description="Choose something you don't use on other sites."
-            footer={
-              <>
-                <span className="text-[11.5px] text-muted">
-                  {passwords.confirmPassword && !newPasswordsMatch
-                    ? 'New passwords do not match'
-                    : ''}
-                </span>
-                <Button
-                  type="submit"
-                  form="profile-password"
-                  size="md"
-                  className="ml-auto"
-                  variant="secondary"
-                  loading={passwordState.saving}
-                  disabled={!passwordReady}
-                >
-                  Update password
-                </Button>
-              </>
-            }
-          >
-            <form id="profile-password" onSubmit={handlePassword} noValidate>
-              {passwordState.error ? (
-                <div className="mb-4">
-                  <InlineAlert>{passwordState.error}</InlineAlert>
-                </div>
-              ) : null}
-              {passwordState.notice ? (
-                <div className="mb-4">
-                  <InlineAlert tone="info">{passwordState.notice}</InlineAlert>
-                </div>
-              ) : null}
-
-              <div className="space-y-4">
-                <TextField
-                  label="Current password"
-                  name="currentPassword"
-                  type="password"
-                  autoComplete="current-password"
-                  value={passwords.currentPassword}
-                  onChange={(event) =>
-                    setPasswords((current) => ({
-                      ...current,
-                      currentPassword: event.target.value,
-                    }))
-                  }
-                  required
-                />
-
-                <TextField
-                  label="New password"
-                  name="newPassword"
-                  type="password"
-                  autoComplete="new-password"
-                  value={passwords.newPassword}
-                  onChange={(event) =>
-                    setPasswords((current) => ({ ...current, newPassword: event.target.value }))
-                  }
-                  hint={
-                    <span
-                      className={`text-[11.5px] ${
-                        newPasswordLongEnough ? 'text-success' : 'text-muted'
-                      }`}
-                    >
-                      At least {MIN_PASSWORD_LENGTH} characters
-                    </span>
-                  }
-                  required
-                />
-
-                <TextField
-                  label="Confirm new password"
-                  name="confirmPassword"
-                  type="password"
-                  autoComplete="new-password"
-                  value={passwords.confirmPassword}
-                  onChange={(event) =>
-                    setPasswords((current) => ({
-                      ...current,
-                      confirmPassword: event.target.value,
-                    }))
-                  }
-                  error={
-                    passwords.confirmPassword && !newPasswordsMatch
-                      ? 'The new passwords do not match.'
-                      : ''
-                  }
-                  required
-                />
+          <section className="overflow-hidden rounded-[8px] border border-border bg-surface">
+            <div className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="text-[15px] font-semibold text-navy">Password</h2>
+                <p className="mt-1 text-[12.5px] leading-relaxed text-muted">
+                  {passwordState.notice ? 'Updated just now' : 'Not changed yet'}
+                </p>
               </div>
-            </form>
-          </SectionCard>
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                className="w-full shrink-0 sm:w-auto"
+                onClick={openPassword}
+              >
+                <KeyIcon />
+                Change password
+              </Button>
+            </div>
+            {passwordState.notice ? (
+              <div className="px-5 pb-5">
+                <InlineAlert tone="info">{passwordState.notice}</InlineAlert>
+              </div>
+            ) : null}
+          </section>
         </div>
       </div>
+
+      <Modal
+        open={passwordOpen}
+        onClose={closePassword}
+        title="Change password"
+        description="Enter your current password, then choose a new one."
+        maxWidth="max-w-[480px]"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={closePassword}
+              disabled={passwordState.saving}
+              className="inline-flex h-9 items-center rounded-[4px] border border-border bg-surface px-4 text-[12px] font-medium text-navy disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <Button
+              type="submit"
+              form="profile-password"
+              size="md"
+              loading={passwordState.saving}
+              disabled={!passwordReady}
+            >
+              Update password
+            </Button>
+          </>
+        }
+      >
+        <form id="profile-password" onSubmit={handlePassword} noValidate>
+          {passwordState.error ? (
+            <div className="mb-4">
+              <InlineAlert>{passwordState.error}</InlineAlert>
+            </div>
+          ) : null}
+
+          <div className="space-y-4">
+            <TextField
+              label="Current password"
+              name="currentPassword"
+              type="password"
+              autoComplete="current-password"
+              value={passwords.currentPassword}
+              onChange={(event) =>
+                setPasswords((current) => ({
+                  ...current,
+                  currentPassword: event.target.value,
+                }))
+              }
+              required
+            />
+
+            <TextField
+              label="New password"
+              name="newPassword"
+              type="password"
+              autoComplete="new-password"
+              value={passwords.newPassword}
+              onChange={(event) =>
+                setPasswords((current) => ({ ...current, newPassword: event.target.value }))
+              }
+              hint={
+                <span
+                  className={`text-[11.5px] ${
+                    newPasswordLongEnough ? 'text-success' : 'text-muted'
+                  }`}
+                >
+                  At least {MIN_PASSWORD_LENGTH} characters
+                </span>
+              }
+              required
+            />
+
+            <TextField
+              label="Confirm new password"
+              name="confirmPassword"
+              type="password"
+              autoComplete="new-password"
+              value={passwords.confirmPassword}
+              onChange={(event) =>
+                setPasswords((current) => ({
+                  ...current,
+                  confirmPassword: event.target.value,
+                }))
+              }
+              error={
+                passwords.confirmPassword && !newPasswordsMatch
+                  ? 'The new passwords do not match.'
+                  : ''
+              }
+              required
+            />
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

@@ -3,6 +3,7 @@ const { Route } = require('../models/Route');
 const { Schedule } = require('../models/Schedule');
 const { asyncHandler } = require('../utils/asyncHandler');
 const { httpError } = require('../utils/httpError');
+const { serializeDoc } = require('../utils/serialize');
 const { escapeRegex } = require('../utils/validators');
 
 const listRoutes = asyncHandler(async (req, res) => {
@@ -18,9 +19,11 @@ const listRoutes = asyncHandler(async (req, res) => {
     query.destination = new RegExp(`^${escapeRegex(destination)}$`, 'i');
   }
 
+  // Lean documents keep `_id`, so the list maps it to `id` explicitly. The
+  // frontend keys rows and sends update/delete requests with that id.
   const routes = await Route.find(query).sort({ _id: 1 }).lean();
 
-  res.json({ routes, total: routes.length });
+  res.json({ routes: serializeDoc(routes), total: routes.length });
 });
 
 const getRoute = asyncHandler(async (req, res) => {

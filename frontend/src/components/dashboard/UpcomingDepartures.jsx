@@ -1,8 +1,9 @@
 import { formatTime, routeLabel } from '../../lib/format.js';
+import Spinner from '../ui/Spinner.jsx';
 
-export default function UpcomingDepartures({ departures = [] }) {
+export default function UpcomingDepartures({ departures = [], loading = false }) {
   return (
-    <section className="card flex h-full flex-col p-6">
+    <section className="card flex h-full flex-col p-6" aria-busy={loading}>
       <h2 className="text-[19px] font-semibold leading-none text-navy">
         Upcoming departures
       </h2>
@@ -16,7 +17,11 @@ export default function UpcomingDepartures({ departures = [] }) {
         </span>
       </div>
 
-      {departures.length === 0 ? (
+      {loading ? (
+        <div className="flex flex-1 items-center justify-center py-8">
+          <Spinner />
+        </div>
+      ) : departures.length === 0 ? (
         <p className="py-8 text-center text-[13px] text-muted">
           No upcoming departures.
         </p>

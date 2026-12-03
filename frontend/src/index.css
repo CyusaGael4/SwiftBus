@@ -95,6 +95,14 @@
     @apply text-[12px] font-semibold text-[#A94A30] underline decoration-[#A94A30]/50 underline-offset-2 transition hover:text-[#843722] hover:decoration-[#843722];
   }
 
+  .icon-action {
+    @apply inline-flex h-8 w-8 items-center justify-center rounded-[4px] text-navy/70 transition hover:bg-navy/[0.06] hover:text-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/20;
+  }
+
+  .icon-danger {
+    @apply inline-flex h-8 w-8 items-center justify-center rounded-[4px] text-[#A94A30] transition hover:bg-[#A94A30]/10 hover:text-[#843722] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A94A30]/25;
+  }
+
   .badge {
     @apply inline-flex h-[22px] items-center rounded-[3px] px-2 text-[10.5px] font-medium leading-none;
   }

@@ -7,6 +7,8 @@ import ConfirmDialog from '../components/ui/ConfirmDialog.jsx';
 import InlineAlert from '../components/ui/InlineAlert.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
 import SearchInput from '../components/ui/SearchInput.jsx';
+import Spinner from '../components/ui/Spinner.jsx';
+import { DeleteAction, EditAction } from '../components/ui/TableActions.jsx';
 import { TableMessage } from '../components/ui/TableMessage.jsx';
 
 export default function RoutesPage() {
@@ -138,9 +140,16 @@ export default function RoutesPage() {
               </option>
             ))}
           </select>
-          <p className="text-[12px] text-muted sm:ml-auto">
-            {filteredRoutes.length} {filteredRoutes.length === 1 ? 'route' : 'routes'}
-          </p>
+          <div className="sm:ml-auto">
+            {loading ? (
+              <Spinner size="sm" />
+            ) : (
+              <p className="text-[12px] text-muted">
+                {filteredRoutes.length}{' '}
+                {filteredRoutes.length === 1 ? 'route' : 'routes'}
+              </p>
+            )}
+          </div>
         </div>
 
         <div className="mt-[22px] min-h-[375px] table-shell">
@@ -175,21 +184,15 @@ export default function RoutesPage() {
                         {route.origin} → {route.destination}
                       </td>
                       <td className="td py-6 text-right">
-                        <div className="flex items-center justify-end gap-3 whitespace-nowrap sm:gap-4">
-                          <button
-                            type="button"
-                            className="link-action"
+                        <div className="flex items-center justify-end gap-1 whitespace-nowrap">
+                          <EditAction
                             onClick={() => openEdit(route)}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            className="link-danger"
+                            label={`Edit ${route.origin} to ${route.destination}`}
+                          />
+                          <DeleteAction
                             onClick={() => requestDelete(route)}
-                          >
-                            Delete
-                          </button>
+                            label={`Delete ${route.origin} to ${route.destination}`}
+                          />
                         </div>
                       </td>
                     </tr>

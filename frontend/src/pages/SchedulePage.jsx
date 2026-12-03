@@ -11,6 +11,7 @@ import InlineAlert from '../components/ui/InlineAlert.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
 import StatGroup from '../components/ui/StatGroup.jsx';
 import StatusBadge from '../components/ui/StatusBadge.jsx';
+import { DeleteAction, EditAction } from '../components/ui/TableActions.jsx';
 import { TableMessage } from '../components/ui/TableMessage.jsx';
 import Tabs from '../components/ui/Tabs.jsx';
 import {
@@ -157,6 +158,7 @@ export default function SchedulePage() {
       <StatGroup
         variant="page"
         eyebrow="Daily operations"
+        loading={loading}
         items={[
           {
             label: 'Departures today',
@@ -282,21 +284,15 @@ export default function SchedulePage() {
                         <StatusBadge status={schedule.status} />
                       </td>
                       <td className="td py-2 text-right">
-                        <div className="flex items-center justify-end gap-3 whitespace-nowrap sm:gap-4">
-                          <button
-                            type="button"
-                            className="link-action"
+                        <div className="flex items-center justify-end gap-1 whitespace-nowrap">
+                          <EditAction
                             onClick={() => openEdit(schedule)}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            className="link-danger"
+                            label={`Edit ${routeLabel(schedule.route)} departure`}
+                          />
+                          <DeleteAction
                             onClick={() => requestDelete(schedule)}
-                          >
-                            Delete
-                          </button>
+                            label={`Delete ${routeLabel(schedule.route)} departure`}
+                          />
                         </div>
                       </td>
                     </tr>
