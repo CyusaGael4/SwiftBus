@@ -5,7 +5,6 @@ import scheduleIcon from '../../assets/icons/schedule.png';
 import routeIcon from '../../assets/icons/route.png';
 import usersIcon from '../../assets/icons/users.png';
 import logoutIcon from '../../assets/icons/logout.png';
-import userIcon from '../../assets/icons/user.png';
 import Brand from '../ui/Brand.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { roleLabel } from '../../lib/format.js';
@@ -90,7 +89,7 @@ export default function Sidebar({ open, onClose }) {
           <div className="flex items-center gap-2.5 px-2 py-1.5">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.08]">
               <img
-                src={userIcon}
+                src="/icons/user.png"
                 alt=""
                 className="h-4 w-4 shrink-0 object-contain"
               />

@@ -4,10 +4,29 @@ import { invalidateCache, tokenStore, userStore } from '../api/http.js';
 
 const AuthContext = createContext(null);
 
+// Storage can be unavailable (private mode, blocked storage). A failed read
+// must not stop the app from rendering; treat it as a signed-out session.
+function readCachedSession() {
+  try {
+    const token = tokenStore.get();
+    // A cached profile without a token is stale. Ignoring it prevents the
+    // login page and the guard from bouncing a signed-out user between routes.
+    return { token, user: token ? userStore.get() : null };
+  } catch {
+    return { token: null, user: null };
+  }
+}
+
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => userStore.get());
-  const [token, setToken] = useState(() => tokenStore.get());
-  const [loading, setLoading] = useState(Boolean(tokenStore.get()));
+  const [cachedSession] = useState(readCachedSession);
+  const [user, setUser] = useState(cachedSession.user);
+  const [token, setToken] = useState(cachedSession.token);
+  // A cached profile is enough to paint the workspace immediately. Only wait
+  // when there is a token but no profile to render; the guarded content can
+  // then show a skeleton while /auth/me revalidates in the background.
+  const [loading, setLoading] = useState(
+    Boolean(cachedSession.token) && !cachedSession.user
+  );
 
   const signOut = useCallback(() => {
     tokenStore.clear();
@@ -15,12 +34,14 @@ export function AuthProvider({ children }) {
     invalidateCache();
     setToken(null);
     setUser(null);
+    setLoading(false);
   }, []);
 
   useEffect(() => {
     const handleUnauthorized = () => {
       setToken(null);
       setUser(null);
+      setLoading(false);
     };
 
     window.addEventListener('swiftbus:unauthorized', handleUnauthorized);
@@ -43,8 +64,14 @@ export function AuthProvider({ children }) {
         setUser(currentUser);
         userStore.set(currentUser);
       })
-      .catch(() => {
-        if (active) signOut();
+      .catch((error) => {
+        if (!active) return;
+
+        // Only a rejected token ends the session. A network/server error keeps
+        // the cached profile, so an offline reload does not sign the user out.
+        if (error?.status === 401) {
+          signOut();
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -61,6 +88,7 @@ export function AuthProvider({ children }) {
       userStore.set(nextUser);
       setToken(nextToken);
       setUser(nextUser);
+      setLoading(false);
       return nextUser;
     },
     []

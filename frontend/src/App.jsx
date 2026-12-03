@@ -55,9 +55,11 @@ export default function App() {
         </Route>
       </Route>
 
-      {/* Existing staff portal: unchanged routes, now explicitly staff-only. */}
-      <Route element={<ProtectedRoute roles={STAFF_ROLES} />}>
-        <Route element={<AppLayout />}>
+      {/* Existing staff portal: unchanged routes, now explicitly staff-only.
+          The layout sits outside the guard so the sidebar renders immediately;
+          only the content area waits for the profile to hydrate. */}
+      <Route element={<AppLayout />}>
+        <Route element={<ProtectedRoute roles={STAFF_ROLES} />}>
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/bookings" element={<BookingsPage />} />

@@ -1,28 +1,25 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
-import Brand from '../ui/Brand.jsx';
-import Spinner from '../ui/Spinner.jsx';
+import WorkspaceSkeleton from './WorkspaceSkeleton.jsx';
 
 export function homeForRole(role) {
   return role === 'passenger' ? '/passenger/dashboard' : '/dashboard';
 }
 
 export default function ProtectedRoute({ roles }) {
-  const { user, loading } = useAuth();
+  const { user, token, loading } = useAuth();
   const location = useLocation();
 
+  // The layout shell already renders around this guard. While a stored token
+  // is being exchanged for a profile, reserve only the content area instead of
+  // taking over the whole viewport.
   if (loading) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-5 bg-cream">
-        <div className="rounded-[6px] bg-navy px-4 py-3">
-          <Brand />
-        </div>
-        <Spinner size="lg" label="Opening your workspace" />
-      </div>
-    );
+    return <WorkspaceSkeleton />;
   }
 
-  if (!user) {
+  // No token, or a token that failed hydration, is unauthenticated. Redirect
+  // as soon as hydration settles instead of leaving a loader on screen.
+  if (!token || !user) {
     return (
       <Navigate
         to="/login"

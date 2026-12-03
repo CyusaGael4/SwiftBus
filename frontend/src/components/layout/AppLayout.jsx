@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext.jsx';
 import Sidebar from './Sidebar.jsx';
 
 const routeTitles = {
@@ -13,6 +14,7 @@ const routeTitles = {
 
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { token, loading } = useAuth();
   const location = useLocation();
 
   // While the phone drawer is open the page behind it must not scroll, and a
@@ -51,6 +53,13 @@ export default function AppLayout() {
     // Page first on all other pages: "Page Name | SwiftBus"
     document.title = isAuthPage ? `SwiftBus | ${baseTitle}` : `${baseTitle} | SwiftBus`;
   }, [location.pathname]);
+
+  // With no session there is nothing to shell yet; let the guard redirect
+  // without painting the sidebar for a frame first. A token (even while its
+  // profile is still hydrating) keeps the shell on screen.
+  if (!token && !loading) {
+    return <Outlet />;
+  }
 
   return (
     // The portal keeps every wide table inside its own scroller; this guard
