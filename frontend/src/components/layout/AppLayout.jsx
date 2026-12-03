@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar.jsx';
-import Topbar from './Topbar.jsx';
 
 const routeTitles = {
   '/dashboard': 'Dashboard',
@@ -68,11 +67,26 @@ export default function AppLayout() {
         />
       ) : null}
 
+      <button
+        type="button"
+        onClick={() => setSidebarOpen(true)}
+        className="fixed left-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-[4px] border border-border bg-surface text-navy shadow-sm transition hover:bg-black/[0.02] lg:hidden"
+        aria-label="Open navigation"
+      >
+        <svg width="20" height="16" viewBox="0 0 20 16" fill="none" aria-hidden="true">
+          <path
+            d="M1 1H19M1 8H19M1 15H19"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
+        </svg>
+      </button>
+
       <div className="flex min-h-screen flex-col lg:pl-[212px]">
-        <Topbar onOpenSidebar={() => setSidebarOpen(true)} />
         <main
           key={location.pathname}
-          className="flex-1 px-4 pb-10 pt-6 sm:px-5 lg:px-9 lg:pt-7"
+          className="flex-1 px-4 pb-10 pt-16 sm:px-5 lg:px-9 lg:pt-8"
         >
           <Outlet />
         </main>

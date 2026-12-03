@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { peekCache } from '../api/http.js';
 import { routesApi } from '../api/routes.js';
 import RouteFormModal from '../components/routes/RouteFormModal.jsx';
@@ -6,8 +6,8 @@ import Button from '../components/ui/Button.jsx';
 import ConfirmDialog from '../components/ui/ConfirmDialog.jsx';
 import InlineAlert from '../components/ui/InlineAlert.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
+import PageLoader from '../components/ui/PageLoader.jsx';
 import SearchInput from '../components/ui/SearchInput.jsx';
-import Spinner from '../components/ui/Spinner.jsx';
 import { DeleteAction, EditAction } from '../components/ui/TableActions.jsx';
 import { TableMessage } from '../components/ui/TableMessage.jsx';
 
@@ -22,6 +22,9 @@ export default function RoutesPage() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  // A save or delete clears the cache; keep the page on screen and refresh in
+  // place instead of replacing it with the first-paint loader.
+  const booted = useRef(false);
 
   const loadRoutes = useCallback(async () => {
     setLoading(!peekCache('/routes'));
@@ -33,6 +36,7 @@ export default function RoutesPage() {
     } catch (requestError) {
       setError(requestError.message);
     } finally {
+      booted.current = true;
       setLoading(false);
     }
   }, []);
@@ -53,6 +57,10 @@ export default function RoutesPage() {
       return matchesSearch && matchesRoute;
     });
   }, [routes, search, routeFilter]);
+
+  if (loading && !booted.current) {
+    return <PageLoader label="Loading routes" />;
+  }
 
   const openCreate = () => {
     setSelectedRoute(null);
@@ -141,14 +149,10 @@ export default function RoutesPage() {
             ))}
           </select>
           <div className="sm:ml-auto">
-            {loading ? (
-              <Spinner size="sm" />
-            ) : (
-              <p className="text-[12px] text-muted">
-                {filteredRoutes.length}{' '}
-                {filteredRoutes.length === 1 ? 'route' : 'routes'}
-              </p>
-            )}
+            <p className="text-[12px] text-muted">
+              {filteredRoutes.length}{' '}
+              {filteredRoutes.length === 1 ? 'route' : 'routes'}
+            </p>
           </div>
         </div>
 
@@ -164,8 +168,8 @@ export default function RoutesPage() {
                 </tr>
               </thead>
               <tbody>
-                {loading || error ? (
-                  <TableMessage colSpan={4} loading={loading} error={error} />
+                {error ? (
+                  <TableMessage colSpan={4} error={error} />
                 ) : filteredRoutes.length === 0 ? (
                   <TableMessage colSpan={4}>
                     No routes match your search.

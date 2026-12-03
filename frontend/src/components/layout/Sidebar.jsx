@@ -5,8 +5,10 @@ import scheduleIcon from '../../assets/icons/schedule.png';
 import routeIcon from '../../assets/icons/route.png';
 import usersIcon from '../../assets/icons/users.png';
 import logoutIcon from '../../assets/icons/logout.png';
+import userIcon from '../../assets/icons/user.png';
 import Brand from '../ui/Brand.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { roleLabel } from '../../lib/format.js';
 
 const navigation = [
   { to: '/dashboard', label: 'Dashboard', icon: dashboardIcon },
@@ -18,7 +20,7 @@ const navigation = [
 ];
 
 export default function Sidebar({ open, onClose }) {
-  const { signOut } = useAuth();
+  const { user, signOut } = useAuth();
 
   return (
     <aside
@@ -26,7 +28,7 @@ export default function Sidebar({ open, onClose }) {
         open ? 'translate-x-0' : '-translate-x-full'
       }`}
     >
-      <div className="flex items-start justify-between gap-3 px-5 pb-10 pt-5 lg:pb-[72px]">
+      <div className="flex items-start justify-between gap-3 px-4 pb-7 pt-4 lg:pb-8">
         <NavLink to="/dashboard" onClick={onClose} aria-label="SwiftBus dashboard">
           <Brand subtitle="Reservation system" />
         </NavLink>
@@ -50,16 +52,16 @@ export default function Sidebar({ open, onClose }) {
         </button>
       </div>
 
-      {/* Short phones cannot fit every link plus the logout row, so the list
-          scrolls on its own while the brand and logout stay in place. */}
-      <nav className="flex-1 space-y-2 overflow-y-auto px-2 pb-2 lg:space-y-4">
+      {/* Short phones cannot fit every link plus the account rows, so the list
+          scrolls on its own while the brand and account block stay in place. */}
+      <nav className="flex-1 space-y-1.5 overflow-y-auto px-2 pb-2 lg:space-y-2">
         {navigation.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
             onClick={onClose}
             className={({ isActive }) =>
-              `relative flex h-10 items-center gap-3 rounded-[4px] pl-2.5 pr-4 text-[15px] transition-colors ${
+              `relative flex h-10 items-center gap-3 rounded-[4px] pl-2.5 pr-4 text-[14px] transition-colors ${
                 isActive
                   ? 'bg-navy-light text-white'
                   : 'text-cream/80 hover:bg-white/[0.05] hover:text-cream'
@@ -83,16 +85,38 @@ export default function Sidebar({ open, onClose }) {
         ))}
       </nav>
 
-      <div className="shrink-0 px-5 pb-6">
-        <div className="mb-4 border-t border-white/15" />
-        <button
-          type="button"
-          onClick={signOut}
-          className="flex h-10 w-full items-center gap-3 rounded-[4px] pl-2.5 pr-4 text-[15px] text-cream/80 transition hover:bg-white/[0.05] hover:text-cream"
-        >
-          <img src={logoutIcon} alt="" className="h-5 w-5 shrink-0 object-contain" />
-          <span>Logout</span>
-        </button>
+      <div className="shrink-0 px-3 pb-4">
+        <div className="border-t border-white/15 pt-3">
+          <div className="flex items-center gap-2.5 px-2 py-1.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.08]">
+              <img
+                src={userIcon}
+                alt=""
+                className="h-4 w-4 shrink-0 object-contain"
+              />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p
+                className="truncate text-[11px] font-semibold leading-[1.2] text-cream"
+                title={user?.fullName || 'SwiftBus staff'}
+              >
+                {user?.fullName || 'SwiftBus staff'}
+              </p>
+              <p className="mt-[3px] truncate text-[9px] font-semibold uppercase leading-none tracking-[0.1em] text-cream/45">
+                {roleLabel(user?.role)}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={signOut}
+            className="mt-1 flex h-9 w-full items-center gap-2.5 rounded-[4px] px-2.5 text-[13px] text-cream/80 transition hover:bg-white/[0.05] hover:text-cream"
+          >
+            <img src={logoutIcon} alt="" className="h-[18px] w-[18px] shrink-0 object-contain" />
+            <span>Logout</span>
+          </button>
+        </div>
       </div>
     </aside>
   );

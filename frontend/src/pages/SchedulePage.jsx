@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { busesApi } from '../api/buses.js';
 import { peekCache } from '../api/http.js';
 import { routesApi } from '../api/routes.js';
@@ -9,6 +9,7 @@ import Button from '../components/ui/Button.jsx';
 import ConfirmDialog from '../components/ui/ConfirmDialog.jsx';
 import InlineAlert from '../components/ui/InlineAlert.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
+import PageLoader from '../components/ui/PageLoader.jsx';
 import StatGroup from '../components/ui/StatGroup.jsx';
 import StatusBadge from '../components/ui/StatusBadge.jsx';
 import { DeleteAction, EditAction } from '../components/ui/TableActions.jsx';
@@ -22,79 +23,84 @@ import {
   toDateInput,
 } from '../lib/format.js';
 
+const EMPTY_DATA = {
+  schedules: [],
+  stats: {
+    departuresToday: 0,
+    routesScheduled: 0,
+    busesAssigned: 0,
+    delayed: 0,
+  },
+};
+
 export default function SchedulePage() {
   const [tab, setTab] = useState('today');
-  const [date, setDate] = useState(toDateInput());
-  const cachedData = peekCache('/schedules', {
-    params: { tab: 'today', date },
-  });
+  const [date, setDate] = useState(toDateInput);
   const [data, setData] = useState(
     () =>
-      cachedData || {
-        schedules: [],
-        stats: {
-          departuresToday: 0,
-          routesScheduled: 0,
-          busesAssigned: 0,
-          delayed: 0,
-        },
-      }
+      peekCache('/schedules', { params: { tab: 'today', date } }) || EMPTY_DATA
   );
-  const [routes, setRoutes] = useState([]);
-  const [buses, setBuses] = useState([]);
-  const [drivers, setDrivers] = useState([]);
-  const [loading, setLoading] = useState(() => !cachedData);
+  const [routes, setRoutes] = useState(() => peekCache('/routes')?.routes || []);
+  const [buses, setBuses] = useState(
+    () => peekCache('/buses', { params: { status: 'all' } })?.buses || []
+  );
+  const [drivers, setDrivers] = useState(
+    () => peekCache('/users/drivers')?.drivers || []
+  );
+  const [loading, setLoading] = useState(() => {
+    return (
+      !peekCache('/schedules', { params: { tab: 'today', date } }) ||
+      !peekCache('/routes') ||
+      !peekCache('/buses', { params: { status: 'all' } }) ||
+      !peekCache('/users/drivers')
+    );
+  });
   const [error, setError] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [selectedSchedule, setSelectedSchedule] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  // The loader covers first paint only; switching days or tabs keeps the
+  // controls mounted and swaps the rows when the new day resolves.
+  const booted = useRef(false);
 
-  const loadSchedules = useCallback(async () => {
-    setLoading(!peekCache('/schedules', { params: { tab, date } }));
+  const loadPage = useCallback(async () => {
+    const params = { tab, date };
+    const hasSchedules = peekCache('/schedules', { params });
+    const hasLookups =
+      peekCache('/routes') &&
+      peekCache('/buses', { params: { status: 'all' } }) &&
+      peekCache('/users/drivers');
+
+    // The stat group, table and modals all read from one resolved page state,
+    // so they appear together instead of each managing a spinner.
+    setLoading(!hasSchedules || !hasLookups);
     setError('');
 
     try {
-      const result = await schedulesApi.list({ tab, date });
-      setData(result);
+      const [scheduleResult, routeResult, busResult, driverResult] =
+        await Promise.all([
+          schedulesApi.list(params),
+          routesApi.list(),
+          busesApi.list({ status: 'all' }),
+          usersApi.drivers().catch(() => ({ drivers: [] })),
+        ]);
+      setData(scheduleResult);
+      setRoutes(routeResult.routes);
+      setBuses(busResult.buses);
+      setDrivers(driverResult.drivers);
     } catch (requestError) {
       setError(requestError.message);
     } finally {
+      booted.current = true;
       setLoading(false);
     }
   }, [tab, date]);
 
   useEffect(() => {
-    loadSchedules();
-  }, [loadSchedules]);
-
-  useEffect(() => {
-    let active = true;
-
-    Promise.all([
-      routesApi.list(),
-      busesApi.list({ status: 'all' }),
-      usersApi.drivers().catch(() => ({ drivers: [] })),
-    ])
-      .then(([routeResult, busResult, driverResult]) => {
-        if (!active) return;
-        setRoutes(routeResult.routes);
-        setBuses(busResult.buses);
-        setDrivers(driverResult.drivers);
-      })
-      .catch(() => {
-        if (active) {
-          setRoutes([]);
-          setBuses([]);
-          setDrivers([]);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
+    loadPage();
+  }, [loadPage]);
 
   const openCreate = () => {
     setSelectedSchedule(null);
@@ -109,7 +115,7 @@ export default function SchedulePage() {
   const handleSaved = () => {
     setFormOpen(false);
     setSelectedSchedule(null);
-    loadSchedules();
+    loadPage();
   };
 
   const requestDelete = (schedule) => {
@@ -128,7 +134,7 @@ export default function SchedulePage() {
       await schedulesApi.remove(deleteTarget.id);
       setDeleteTarget(null);
       setSelectedSchedule(null);
-      loadSchedules();
+      loadPage();
     } catch (requestError) {
       setDeleteError(requestError.message);
     } finally {
@@ -142,6 +148,10 @@ export default function SchedulePage() {
   };
 
   const { schedules, stats } = data;
+
+  if (loading && !booted.current) {
+    return <PageLoader label="Loading schedule" />;
+  }
 
   return (
     <div>
@@ -158,7 +168,6 @@ export default function SchedulePage() {
       <StatGroup
         variant="page"
         eyebrow="Daily operations"
-        loading={loading}
         items={[
           {
             label: 'Departures today',
@@ -238,8 +247,8 @@ export default function SchedulePage() {
               </tr>
             </thead>
             <tbody>
-              {loading || error ? (
-                <TableMessage colSpan={6} loading={loading} error={error} />
+              {error ? (
+                <TableMessage colSpan={6} error={error} />
               ) : schedules.length === 0 ? (
                 <TableMessage colSpan={6}>
                   No departures for this view.

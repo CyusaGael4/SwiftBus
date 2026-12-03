@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { peekCache } from '../api/http.js';
 import { usersApi } from '../api/users.js';
 import Button from '../components/ui/Button.jsx';
 import ConfirmDialog from '../components/ui/ConfirmDialog.jsx';
 import InlineAlert from '../components/ui/InlineAlert.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
+import PageLoader from '../components/ui/PageLoader.jsx';
 import SearchInput from '../components/ui/SearchInput.jsx';
 import StatGroup from '../components/ui/StatGroup.jsx';
 import StatusBadge from '../components/ui/StatusBadge.jsx';
@@ -39,6 +40,9 @@ export default function UsersPage() {
   const [deleteError, setDeleteError] = useState('');
   const [resendingId, setResendingId] = useState(null);
   const [reviewingId, setReviewingId] = useState(null);
+  // Keep the page (and any focused search field) mounted after the first
+  // fetch; only first paint uses the full-page loader.
+  const booted = useRef(false);
 
   const loadUsers = useCallback(async () => {
     setLoading(
@@ -55,6 +59,7 @@ export default function UsersPage() {
     } catch (requestError) {
       setError(requestError.message);
     } finally {
+      booted.current = true;
       setLoading(false);
     }
   }, [tab, debouncedSearch]);
@@ -149,6 +154,10 @@ export default function UsersPage() {
 
   const { stats, counts, users } = data;
 
+  if (loading && !booted.current) {
+    return <PageLoader label="Loading team" />;
+  }
+
   return (
     <div>
       <PageHeader
@@ -164,7 +173,6 @@ export default function UsersPage() {
       <StatGroup
         variant="page"
         eyebrow="Team & access"
-        loading={loading}
         items={[
           { label: 'Team members', value: stats.total, padded: true },
           { label: 'Administrators', value: stats.administrators, padded: true },
@@ -190,27 +198,11 @@ export default function UsersPage() {
           value={tab}
           onChange={setTab}
           items={[
-            { value: 'all', label: 'All users', count: loading ? undefined : counts.all },
-            {
-              value: 'pending',
-              label: 'Applications',
-              count: loading ? undefined : counts.pending,
-            },
-            {
-              value: 'active',
-              label: 'Active',
-              count: loading ? undefined : counts.active,
-            },
-            {
-              value: 'invited',
-              label: 'Added',
-              count: loading ? undefined : counts.invited,
-            },
-            {
-              value: 'deactive',
-              label: 'Deactivated',
-              count: loading ? undefined : counts.deactivated,
-            },
+            { value: 'all', label: 'All users', count: counts.all },
+            { value: 'pending', label: 'Applications', count: counts.pending },
+            { value: 'active', label: 'Active', count: counts.active },
+            { value: 'invited', label: 'Added', count: counts.invited },
+            { value: 'deactive', label: 'Deactivated', count: counts.deactivated },
           ]}
           right={
             <SearchInput
@@ -233,8 +225,8 @@ export default function UsersPage() {
               </tr>
             </thead>
             <tbody>
-              {loading || error ? (
-                <TableMessage colSpan={5} loading={loading} error={error} />
+              {error ? (
+                <TableMessage colSpan={5} error={error} />
               ) : users.length === 0 ? (
                 <TableMessage colSpan={5}>
                   No team members match this view.

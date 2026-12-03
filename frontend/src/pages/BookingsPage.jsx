@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { bookingsApi } from '../api/bookings.js';
 import { peekCache } from '../api/http.js';
 import InlineAlert from '../components/ui/InlineAlert.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
+import PageLoader from '../components/ui/PageLoader.jsx';
 import SearchInput from '../components/ui/SearchInput.jsx';
 import StatGroup from '../components/ui/StatGroup.jsx';
 import StatusBadge from '../components/ui/StatusBadge.jsx';
@@ -55,6 +56,9 @@ export default function BookingsPage() {
   );
   const [error, setError] = useState('');
   const [detail, setDetail] = useState(null);
+  // Only the first fetch may take over the screen; filtering and paging keep
+  // the page mounted so search keeps focus.
+  const booted = useRef(false);
 
   const load = useCallback(async () => {
     setLoading(
@@ -76,6 +80,7 @@ export default function BookingsPage() {
     } catch (requestError) {
       setError(requestError.message);
     } finally {
+      booted.current = true;
       setLoading(false);
     }
   }, [tab, source, query, page]);
@@ -91,6 +96,10 @@ export default function BookingsPage() {
 
   const { stats, bookings, pages } = data;
 
+  if (loading && !booted.current) {
+    return <PageLoader label="Loading reservations" />;
+  }
+
   return (
     <div>
       <PageHeader
@@ -101,7 +110,6 @@ export default function BookingsPage() {
       <StatGroup
         variant="page"
         eyebrow="Reservation activity"
-        loading={loading}
         items={[
           { label: 'Total reservations', value: stats.total, padded: true },
           { label: 'Online bookings', value: stats.online, padded: true },
@@ -122,9 +130,8 @@ export default function BookingsPage() {
           onChange={changeTab}
           items={TABS.map((item) => ({
             ...item,
-            count: loading
-              ? undefined
-              : item.value === 'all'
+            count:
+              item.value === 'all'
                 ? stats.total
                 : item.value === 'upcoming'
                   ? stats.upcoming
@@ -175,8 +182,8 @@ export default function BookingsPage() {
               </tr>
             </thead>
             <tbody>
-              {loading || error ? (
-                <TableMessage colSpan={8} loading={loading} error={error} />
+              {error ? (
+                <TableMessage colSpan={8} error={error} />
               ) : bookings.length === 0 ? (
                 <TableMessage colSpan={8}>
                   No reservations match this view.
