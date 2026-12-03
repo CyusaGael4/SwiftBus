@@ -162,7 +162,7 @@ const listBookings = asyncHandler(async (req, res) => {
   // so the stat cards always describe the same set of reservations.
   const query = {};
 
-  if (/^\d{4}-\d{2}-\d{2}$/.test(String(date))) {
+  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(String(date))) {
     const dayStart = parseDateOnly(date);
     // The departure date lives on the referenced schedule, so the matching
     // schedule ids are resolved first and used as a filter.
@@ -239,13 +239,25 @@ const listBookings = asyncHandler(async (req, res) => {
     limit,
     pages,
     stats,
-    date: /^\d{4}-\d{2}-\d{2}$/.test(String(date)) ? toDateKey(parseDateOnly(date)) : '',
+    date: /^\\d{4}-\\d{2}-\\d{2}$/.test(String(date)) ? toDateKey(parseDateOnly(date)) : '',
   });
 });
 
 const getBooking = asyncHandler(async (req, res) => {
+  const user = req.user;
+  const reference = String(req.params.reference).toUpperCase();
+
+  // IDOR prevention: ensure a passenger can only access their own bookings,
+  // and a booking agent can only access bookings from their assigned counter.
+  let matchQuery = { reference };
+  if (user.role === 'passenger') {
+    matchQuery.passenger = user._id;
+  } else if (user.role === 'booking_agent') {
+    matchQuery.agent = user._id;
+  }
+
   const rows = await Booking.aggregate([
-    { $match: { reference: String(req.params.reference).toUpperCase() } },
+    { $match: matchQuery },
     { $limit: 1 },
     ...LOOKUP_STAGES,
   ]);

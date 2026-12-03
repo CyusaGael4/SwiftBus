@@ -17,6 +17,18 @@ function asText(value) {
 
 const MAX_PASSWORD_LENGTH = 128;
 
+// Password must contain at least: 1 uppercase, 1 lowercase, 1 number, 1 special char
+const PASSWORD_REGEX =
+  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{};':"\\|,.<>`~])/;
+
+/**
+ * Assert that required account fields are present and valid.
+ * - Full name must exist
+ * - Email must be valid format
+ * - Phone number must be valid format
+ * - Password must meet complexity requirements: min 8 chars, max 128,
+ *   at least 1 uppercase, 1 lowercase, 1 digit, 1 special character
+ */
 function assertAccountFields({ fullName, email, password, phoneNumber }) {
   if (!fullName || !email || !password || !phoneNumber) {
     throw httpError(400, 'Full name, email, phone number and password are required.');
@@ -34,10 +46,15 @@ function assertAccountFields({ fullName, email, password, phoneNumber }) {
     throw httpError(400, 'Password must be at least 8 characters long.');
   }
 
-  // bcrypt is deliberately slow; very long inputs would be an easy way to make
-  // the server spend CPU on every request.
   if (password.length > MAX_PASSWORD_LENGTH) {
     throw httpError(400, 'Password must be 128 characters or fewer.');
+  }
+
+  if (!PASSWORD_REGEX.test(password)) {
+    throw httpError(
+      400,
+      'Password must contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character (!@#$%^&*()_+-=[]{}:;",.<>`~).'
+    );
   }
 }
 

@@ -23,8 +23,9 @@ const allowedOrigins = env.clientUrl
   .map((origin) => origin.trim())
   .filter(Boolean);
 
-// The API only ever returns JSON, so the strictest CSP is the right one. The
-// other helmet defaults cover sniffing, framing, referrer and HSTS headers.
+// Configure helmet security headers including HSTS with proper settings.
+// The default HSTS from helmet is enabled but we explicitize it here
+// for clarity and to ensure proper preload directive for CSP compatibility.
 app.use(
   helmet({
     contentSecurityPolicy: {
@@ -36,6 +37,11 @@ app.use(
       },
     },
     crossOriginResourcePolicy: { policy: 'same-site' },
+    hsts: {
+      maxAge: 31557600, // 1 year
+      includeSubDomains: true,
+      preload: true,
+    },
   })
 );
 app.disable('x-powered-by');

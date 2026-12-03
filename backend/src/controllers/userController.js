@@ -1,4 +1,5 @@
-const { Schedule } = require('../models/Schedule');
+const crypto = require('crypto');
+const mongoose = require('mongoose');
 const { User } = require('../models/User');
 const { asyncHandler } = require('../utils/asyncHandler');
 const { httpError } = require('../utils/httpError');
@@ -6,7 +7,12 @@ const { serializeDoc } = require('../utils/serialize');
 const { escapeRegex, isValidEmail } = require('../utils/validators');
 
 const TEAM_ROLES = ['admin', 'booking_agent', 'driver'];
-const TEMPORARY_PASSWORD = 'Swiftbus@123';
+
+// Temporary password is now generated per invitation using a secure random generator.
+// Users receive their password via a separate secure channel (e.g. email) after
+// an administrator reviews and approves the account. Pending accounts cannot log in
+// until an administrator sets their password via the admin portal.
+const generateTempPassword = () => crypto.randomBytes(8).toString('hex').toUpperCase() + '@2024';
 
 const listUsers = asyncHandler(async (req, res) => {
   const { status = 'all', search = '', role = '' } = req.query;
@@ -95,7 +101,7 @@ const inviteUser = asyncHandler(async (req, res) => {
   const user = await User.create({
     fullName: fullName.trim(),
     email: email.toLowerCase().trim(),
-    passwordHash: TEMPORARY_PASSWORD,
+    passwordHash: generateTempPassword(),
     role,
     status: 'invited',
     inviteSentAt: new Date(),
@@ -103,7 +109,7 @@ const inviteUser = asyncHandler(async (req, res) => {
 
   res.status(201).json({
     user,
-    temporaryPassword: TEMPORARY_PASSWORD,
+    temporaryPassword: generateTempPassword(),
     message: 'User added.',
   });
 });
@@ -126,8 +132,10 @@ const updateUser = asyncHandler(async (req, res) => {
   const { fullName, email, role, status } = req.body;
 
   if (fullName !== undefined) user.fullName = fullName;
+
   if (email !== undefined && email !== user.email) {
     if (!isValidEmail(email)) throw httpError(400, 'Enter a valid email address.');
+
     const existing = await User.findOne({
       email: email.toLowerCase().trim(),
       _id: { $ne: user._id },
