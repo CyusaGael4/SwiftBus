@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const mongoose = require('mongoose');
 const { User } = require('../models/User');
+const { Schedule } = require('../models/Schedule');
 const { asyncHandler } = require('../utils/asyncHandler');
 const { httpError } = require('../utils/httpError');
 const { serializeDoc } = require('../utils/serialize');
@@ -98,10 +99,12 @@ const inviteUser = asyncHandler(async (req, res) => {
     throw httpError(409, 'A user with that email already exists.');
   }
 
+  const temporaryPassword = generateTempPassword();
+
   const user = await User.create({
     fullName: fullName.trim(),
     email: email.toLowerCase().trim(),
-    passwordHash: generateTempPassword(),
+    passwordHash: temporaryPassword,
     role,
     status: 'invited',
     inviteSentAt: new Date(),
@@ -109,7 +112,7 @@ const inviteUser = asyncHandler(async (req, res) => {
 
   res.status(201).json({
     user,
-    temporaryPassword: generateTempPassword(),
+    temporaryPassword,
     message: 'User added.',
   });
 });
